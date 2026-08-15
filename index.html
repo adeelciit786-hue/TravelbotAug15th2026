@@ -1,0 +1,969 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WanderGuide AI — Trip Planning Expert</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-dark: #0a0e17;
+      --bg-card: rgba(18, 26, 43, 0.75);
+      --bg-card-hover: rgba(26, 38, 64, 0.85);
+      --bg-bubble-bot: rgba(23, 32, 54, 0.9);
+      --bg-bubble-user: linear-gradient(135deg, #2563eb, #06b6d4);
+      --border-color: rgba(255, 255, 255, 0.08);
+      --border-focus: rgba(6, 182, 212, 0.5);
+      --text-primary: #f8fafc;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --accent-cyan: #06b6d4;
+      --accent-blue: #3b82f6;
+      --accent-amber: #f59e0b;
+      --accent-emerald: #10b981;
+      --shadow-glow: 0 0 25px rgba(6, 182, 212, 0.15);
+      --radius-lg: 20px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: var(--bg-dark);
+      background-image: 
+        radial-gradient(at 0% 0%, rgba(37, 99, 235, 0.18) 0px, transparent 50%),
+        radial-gradient(at 100% 100%, rgba(6, 182, 212, 0.15) 0px, transparent 50%),
+        radial-gradient(at 50% 50%, rgba(15, 23, 42, 0.8) 0px, transparent 100%);
+      background-attachment: fixed;
+      color: var(--text-primary);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+    }
+
+    /* Main Container */
+    .app-container {
+      width: 100%;
+      max-width: 1000px;
+      height: 94vh;
+      background: var(--bg-card);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6), var(--shadow-glow);
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* Header */
+    header {
+      padding: 18px 24px;
+      background: rgba(13, 20, 36, 0.85);
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      z-index: 10;
+    }
+
+    .brand-section {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .brand-avatar {
+      width: 44px;
+      height: 44px;
+      background: linear-gradient(135deg, #0ea5e9, #6366f1);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      box-shadow: 0 4px 12px rgba(14, 165, 233, 0.3);
+      position: relative;
+    }
+
+    .status-dot {
+      position: absolute;
+      bottom: -2px;
+      right: -2px;
+      width: 12px;
+      height: 12px;
+      background: var(--accent-emerald);
+      border: 2px solid var(--bg-dark);
+      border-radius: 50%;
+    }
+
+    .brand-info h1 {
+      font-family: 'Outfit', sans-serif;
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      background: linear-gradient(90deg, #f8fafc, #cbd5e1);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .brand-subtitle {
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .badge-pill {
+      background: rgba(6, 182, 212, 0.15);
+      color: var(--accent-cyan);
+      font-size: 0.72rem;
+      padding: 2px 8px;
+      border-radius: 20px;
+      font-weight: 600;
+      border: 1px solid rgba(6, 182, 212, 0.25);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn-icon {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border-color);
+      color: var(--text-secondary);
+      padding: 8px 12px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      font-size: 0.85rem;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s ease;
+      font-family: inherit;
+    }
+
+    .btn-icon:hover {
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--text-primary);
+      border-color: rgba(255, 255, 255, 0.2);
+    }
+
+    /* Chat Area */
+    .chat-scroll-area {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      scroll-behavior: smooth;
+    }
+
+    .chat-scroll-area::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .chat-scroll-area::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    .chat-scroll-area::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 10px;
+    }
+
+    .chat-scroll-area::-webkit-scrollbar-thumb:hover {
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    /* Welcome / Hero Banner */
+    .welcome-container {
+      margin: auto 0;
+      text-align: center;
+      padding: 24px 16px;
+      max-width: 720px;
+      align-self: center;
+    }
+
+    .welcome-icon-wrap {
+      width: 70px;
+      height: 70px;
+      margin: 0 auto 16px;
+      background: radial-gradient(circle, rgba(6, 182, 212, 0.2) 0%, rgba(37, 99, 235, 0.05) 70%);
+      border: 1px solid rgba(6, 182, 212, 0.3);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 32px;
+      animation: float 4s ease-in-out infinite;
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-8px); }
+    }
+
+    .welcome-title {
+      font-family: 'Outfit', sans-serif;
+      font-size: 1.7rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+      background: linear-gradient(135deg, #ffffff 30%, #93c5fd 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .welcome-desc {
+      color: var(--text-secondary);
+      font-size: 0.95rem;
+      line-height: 1.5;
+      margin-bottom: 24px;
+    }
+
+    /* Starter Prompts Grid */
+    .starter-prompts {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 12px;
+      text-align: left;
+    }
+
+    .prompt-card {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .prompt-card:hover {
+      background: var(--bg-card-hover);
+      border-color: var(--border-focus);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+    }
+
+    .prompt-card .icon {
+      font-size: 20px;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .prompt-card .title {
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: #e2e8f0;
+      margin-bottom: 3px;
+    }
+
+    .prompt-card .sub {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    /* Message Bubbles */
+    .message-row {
+      display: flex;
+      gap: 12px;
+      width: 100%;
+      animation: fadeIn 0.3s ease-out;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .message-row.user {
+      justify-content: flex-end;
+    }
+
+    .message-row.assistant {
+      justify-content: flex-start;
+    }
+
+    .msg-avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+
+    .assistant .msg-avatar {
+      background: linear-gradient(135deg, #0ea5e9, #6366f1);
+      box-shadow: 0 2px 8px rgba(14, 165, 233, 0.3);
+    }
+
+    .user .msg-avatar {
+      background: linear-gradient(135deg, #3b82f6, #06b6d4);
+      order: 2;
+    }
+
+    .msg-content-wrap {
+      max-width: 80%;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .user .msg-content-wrap {
+      align-items: flex-end;
+    }
+
+    .bubble {
+      padding: 14px 18px;
+      border-radius: var(--radius-md);
+      font-size: 0.95rem;
+      line-height: 1.6;
+      word-break: break-word;
+    }
+
+    .user .bubble {
+      background: var(--bg-bubble-user);
+      color: #ffffff;
+      border-top-right-radius: 4px;
+      box-shadow: 0 4px 14px rgba(37, 99, 235, 0.25);
+    }
+
+    .assistant .bubble {
+      background: var(--bg-bubble-bot);
+      border: 1px solid var(--border-color);
+      color: #f1f5f9;
+      border-top-left-radius: 4px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+    }
+
+    /* Markdown Formatted Content Inside Assistant Bubbles */
+    .bubble h1, .bubble h2, .bubble h3, .bubble h4 {
+      font-family: 'Outfit', sans-serif;
+      color: #ffffff;
+      margin: 14px 0 8px;
+      font-weight: 600;
+    }
+
+    .bubble h1:first-child, .bubble h2:first-child, .bubble h3:first-child {
+      margin-top: 0;
+    }
+
+    .bubble h1 { font-size: 1.25rem; }
+    .bubble h2 { font-size: 1.15rem; color: #38bdf8; }
+    .bubble h3 { font-size: 1.02rem; color: #a5f3fc; }
+
+    .bubble p {
+      margin-bottom: 10px;
+    }
+
+    .bubble p:last-child {
+      margin-bottom: 0;
+    }
+
+    .bubble ul, .bubble ol {
+      margin: 8px 0 12px 20px;
+      padding-left: 0;
+    }
+
+    .bubble li {
+      margin-bottom: 6px;
+    }
+
+    .bubble strong {
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    .bubble blockquote {
+      border-left: 3px solid var(--accent-cyan);
+      padding-left: 12px;
+      margin: 10px 0;
+      color: #94a3b8;
+      font-style: italic;
+      background: rgba(6, 182, 212, 0.05);
+      border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+      padding-top: 6px;
+      padding-bottom: 6px;
+    }
+
+    .bubble table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 12px 0;
+      font-size: 0.88rem;
+    }
+
+    .bubble th, .bubble td {
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      padding: 8px 12px;
+      text-align: left;
+    }
+
+    .bubble th {
+      background: rgba(255, 255, 255, 0.06);
+      color: #38bdf8;
+    }
+
+    .bubble code {
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 0.86rem;
+      font-family: monospace;
+      color: #67e8f9;
+    }
+
+    .msg-meta {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      padding: 0 4px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Thinking State */
+    .thinking-wrapper {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 18px;
+      background: var(--bg-bubble-bot);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      border-top-left-radius: 4px;
+      width: fit-content;
+      animation: pulseGlow 2s infinite ease-in-out;
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { border-color: rgba(6, 182, 212, 0.2); }
+      50% { border-color: rgba(6, 182, 212, 0.5); }
+    }
+
+    .thinking-text {
+      font-size: 0.88rem;
+      color: #38bdf8;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .dots-pulse {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .dots-pulse span {
+      width: 7px;
+      height: 7px;
+      background: var(--accent-cyan);
+      border-radius: 50%;
+      display: inline-block;
+      animation: bounce 1.4s infinite ease-in-out both;
+    }
+
+    .dots-pulse span:nth-child(1) { animation-delay: -0.32s; }
+    .dots-pulse span:nth-child(2) { animation-delay: -0.16s; }
+
+    @keyframes bounce {
+      0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; }
+      40% { transform: scale(1.1); opacity: 1; }
+    }
+
+    /* Bottom Input Area */
+    .input-wrapper {
+      padding: 16px 24px;
+      background: rgba(13, 20, 36, 0.95);
+      border-top: 1px solid var(--border-color);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .input-row {
+      display: flex;
+      align-items: flex-end;
+      gap: 12px;
+      background: rgba(18, 26, 44, 0.9);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 8px 12px 8px 16px;
+      transition: all 0.25s ease;
+    }
+
+    .input-row:focus-within {
+      border-color: var(--border-focus);
+      box-shadow: 0 0 0 3px rgba(6, 182, 212, 0.15);
+    }
+
+    textarea#user-input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--text-primary);
+      font-size: 0.95rem;
+      font-family: inherit;
+      resize: none;
+      max-height: 140px;
+      min-height: 24px;
+      line-height: 1.5;
+      padding: 4px 0;
+    }
+
+    textarea#user-input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .btn-send {
+      background: linear-gradient(135deg, #0ea5e9, #3b82f6);
+      border: none;
+      color: #ffffff;
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s ease;
+      flex-shrink: 0;
+      box-shadow: 0 4px 12px rgba(14, 165, 233, 0.3);
+    }
+
+    .btn-send:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 16px rgba(14, 165, 233, 0.4);
+    }
+
+    .btn-send:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    .input-hints {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      padding: 0 4px;
+    }
+
+    /* Disclaimer Footer */
+    .disclaimer-bar {
+      padding: 8px 20px;
+      background: rgba(10, 15, 28, 0.98);
+      border-top: 1px solid rgba(255, 255, 255, 0.04);
+      font-size: 0.73rem;
+      color: var(--text-muted);
+      text-align: center;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .disclaimer-bar strong {
+      color: var(--accent-amber);
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      body {
+        padding: 0;
+      }
+      .app-container {
+        height: 100vh;
+        border-radius: 0;
+        border: none;
+      }
+      .msg-content-wrap {
+        max-width: 90%;
+      }
+      .starter-prompts {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <main class="app-container">
+    <!-- Header -->
+    <header>
+      <div class="brand-section">
+        <div class="brand-avatar">
+          🌍
+          <div class="status-dot" title="Ready to assist"></div>
+        </div>
+        <div class="brand-info">
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <h1>WanderGuide AI</h1>
+            <span class="badge-pill">Expert Concierge</span>
+          </div>
+          <div class="brand-subtitle">
+            <span>Powered by Azure OpenAI</span> • <span>Tailored Itineraries & Advice</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button id="clear-btn" class="btn-icon" title="Reset conversation">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M3 6h18M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/>
+          </svg>
+          Clear Chat
+        </button>
+      </div>
+    </header>
+
+    <!-- Chat Messages Scroll Container -->
+    <div id="chat-stream" class="chat-scroll-area">
+      <!-- Welcome Hero Section -->
+      <div id="welcome-hero" class="welcome-container">
+        <div class="welcome-icon-wrap">✈️</div>
+        <h2 class="welcome-title">Where would you like to travel next?</h2>
+        <p class="welcome-desc">
+          I am your personal AI travel planning specialist. Ask me for personalized day-by-day itineraries, secret local spots, hotel neighborhoods, dining recommendations, packing checklists, or budget estimations!
+        </p>
+
+        <div class="starter-prompts">
+          <div class="prompt-card" onclick="sendQuickPrompt('Plan a 5-day cultural and foodie itinerary for Tokyo and Kyoto for first-time visitors.')">
+            <span class="icon">🗾</span>
+            <div>
+              <div class="title">Tokyo & Kyoto 5-Day Highlights</div>
+              <div class="sub">Cultural landmarks, ramen hotspots & transit tips</div>
+            </div>
+          </div>
+
+          <div class="prompt-card" onclick="sendQuickPrompt('Recommend a romantic 4-day trip along the Amalfi Coast, including scenic cliff towns, boat tours, and top seafood spots.')">
+            <span class="icon">🍋</span>
+            <div>
+              <div class="title">Romantic Amalfi Coast Escape</div>
+              <div class="sub">Positano, Capri day trip, and cliffside dinners</div>
+            </div>
+          </div>
+
+          <div class="prompt-card" onclick="sendQuickPrompt('Give me a 7-day South Iceland winter road trip plan with Northern Lights viewing spots and an essential packing list.')">
+            <span class="icon">❄️</span>
+            <div>
+              <div class="title">Iceland Winter & Aurora Guide</div>
+              <div class="sub">Waterfalls, glacier hikes, and thermal baths</div>
+            </div>
+          </div>
+
+          <div class="prompt-card" onclick="sendQuickPrompt('How can I travel across Vietnam for 10 days on a $40/day backpacker budget? Include route and lodging ideas.')">
+            <span class="icon">🎒</span>
+            <div>
+              <div class="title">Vietnam Budget Backpacking</div>
+              <div class="sub">Hanoi to Saigon route, street food & hostels</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Input Box -->
+    <div class="input-wrapper">
+      <div class="input-row">
+        <textarea 
+          id="user-input" 
+          rows="1" 
+          placeholder="Ask anything (e.g., 'Plan a 3-day family trip to Barcelona with kids under 8')..."
+          autofocus
+        ></textarea>
+        <button id="send-btn" class="btn-send" title="Send message">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="22" y1="2" x2="11" y2="13"></line>
+            <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+          </svg>
+        </button>
+      </div>
+      <div class="input-hints">
+        <span>💡 Tip: Specify dates, group size, and travel style for richer itineraries.</span>
+        <span>Enter ↵ to send • Shift+Enter for new line</span>
+      </div>
+    </div>
+
+    <!-- Mandatory Travel Disclaimer -->
+    <footer class="disclaimer-bar">
+      <span>⚠️ <strong>Travel Advisory Disclaimer:</strong> WanderGuide provides AI-generated travel suggestions. Always verify entry visa requirements, transit schedules, operating hours, and official government travel advisories before booking.</span>
+    </footer>
+  </main>
+
+  <script>
+    // State management
+    const messageHistory = [];
+    let isRequestInProgress = false;
+
+    // DOM Elements
+    const chatStream = document.getElementById('chat-stream');
+    const welcomeHero = document.getElementById('welcome-hero');
+    const userInput = document.getElementById('user-input');
+    const sendBtn = document.getElementById('send-btn');
+    const clearBtn = document.getElementById('clear-btn');
+
+    // Auto-resize textarea
+    userInput.addEventListener('input', () => {
+      userInput.style.height = 'auto';
+      userInput.style.height = Math.min(userInput.scrollHeight, 140) + 'px';
+      sendBtn.disabled = userInput.value.trim() === '' || isRequestInProgress;
+    });
+
+    // Keyboard shortcuts
+    userInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        if (!isRequestInProgress && userInput.value.trim() !== '') {
+          handleSendMessage();
+        }
+      }
+    });
+
+    sendBtn.addEventListener('click', () => {
+      if (!isRequestInProgress && userInput.value.trim() !== '') {
+        handleSendMessage();
+      }
+    });
+
+    clearBtn.addEventListener('click', () => {
+      if (confirm('Are you sure you want to clear the current travel conversation?')) {
+        resetChat();
+      }
+    });
+
+    function resetChat() {
+      messageHistory.length = 0;
+      chatStream.innerHTML = '';
+      if (welcomeHero) {
+        chatStream.appendChild(welcomeHero);
+      }
+      userInput.value = '';
+      userInput.style.height = 'auto';
+      userInput.focus();
+    }
+
+    function sendQuickPrompt(promptText) {
+      if (isRequestInProgress) return;
+      userInput.value = promptText;
+      handleSendMessage();
+    }
+
+    // Render formatted markdown helper
+    function parseMarkdown(text) {
+      if (!text) return '';
+      
+      let html = text
+        // Escape HTML
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+
+      // Code blocks ```code```
+      html = html.replace(/```([\s\S]*?)```/g, '<pre><code>$1</code></pre>');
+
+      // Inline code `code`
+      html = html.replace(/`([^`]+)`/g, '<code>$1</code>');
+
+      // Headings
+      html = html.replace(/^### (.*$)/gim, '<h3>$1</h3>');
+      html = html.replace(/^## (.*$)/gim, '<h2>$1</h2>');
+      html = html.replace(/^# (.*$)/gim, '<h1>$1</h1>');
+
+      // Bold & Italic
+      html = html.replace(/\*\*\*(.*?)\*\*\*/g, '<strong><em>$1</em></strong>');
+      html = html.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+      html = html.replace(/\*(.*?)\*/g, '<em>$1</em>');
+
+      // Blockquotes
+      html = html.replace(/^\> (.*$)/gim, '<blockquote>$1</blockquote>');
+
+      // Unordered lists (- or *)
+      html = html.replace(/^\s*[\-\*]\s+(.*)$/gim, '<li>$1</li>');
+      html = html.replace(/(<li>.*<\/li>)/s, '<ul>$1</ul>');
+
+      // Numbered lists
+      html = html.replace(/^\s*\d+\.\s+(.*)$/gim, '<li>$1</li>');
+
+      // Paragraphs / line breaks
+      const paragraphs = html.split(/\n\n+/);
+      html = paragraphs.map(p => {
+        if (p.startsWith('<h') || p.startsWith('<ul>') || p.startsWith('<blockquote>') || p.startsWith('<pre>')) {
+          return p;
+        }
+        return `<p>${p.replace(/\n/g, '<br>')}</p>`;
+      }).join('');
+
+      return html;
+    }
+
+    function formatTime() {
+      const now = new Date();
+      return now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function appendMessage(role, content) {
+      // Remove welcome hero if present
+      const hero = document.getElementById('welcome-hero');
+      if (hero) {
+        hero.remove();
+      }
+
+      const row = document.createElement('div');
+      row.className = `message-row ${role}`;
+
+      const avatar = document.createElement('div');
+      avatar.className = 'msg-avatar';
+      avatar.innerText = role === 'user' ? '👤' : '🌍';
+
+      const wrap = document.createElement('div');
+      wrap.className = 'msg-content-wrap';
+
+      const bubble = document.createElement('div');
+      bubble.className = 'bubble';
+
+      if (role === 'user') {
+        bubble.innerText = content;
+      } else {
+        bubble.innerHTML = parseMarkdown(content);
+      }
+
+      const meta = document.createElement('div');
+      meta.className = 'msg-meta';
+      meta.innerHTML = `<span>${role === 'user' ? 'You' : 'WanderGuide AI'}</span> • <span>${formatTime()}</span>`;
+
+      wrap.appendChild(bubble);
+      wrap.appendChild(meta);
+
+      row.appendChild(avatar);
+      row.appendChild(wrap);
+
+      chatStream.appendChild(row);
+      chatStream.scrollTop = chatStream.scrollHeight;
+    }
+
+    function showThinkingIndicator() {
+      const row = document.createElement('div');
+      row.className = 'message-row assistant';
+      row.id = 'thinking-indicator';
+
+      const avatar = document.createElement('div');
+      avatar.className = 'msg-avatar';
+      avatar.innerText = '🌍';
+
+      const wrap = document.createElement('div');
+      wrap.className = 'msg-content-wrap';
+
+      const thinking = document.createElement('div');
+      thinking.className = 'thinking-wrapper';
+      thinking.innerHTML = `
+        <div class="thinking-text">
+          <span>Curating your travel recommendations</span>
+          <div class="dots-pulse">
+            <span></span>
+            <span></span>
+            <span></span>
+          </div>
+        </div>
+      `;
+
+      wrap.appendChild(thinking);
+      row.appendChild(avatar);
+      row.appendChild(wrap);
+
+      chatStream.appendChild(row);
+      chatStream.scrollTop = chatStream.scrollHeight;
+    }
+
+    function removeThinkingIndicator() {
+      const indicator = document.getElementById('thinking-indicator');
+      if (indicator) {
+        indicator.remove();
+      }
+    }
+
+    async function handleSendMessage() {
+      const text = userInput.value.trim();
+      if (!text || isRequestInProgress) return;
+
+      // Append user message
+      appendMessage('user', text);
+      messageHistory.push({ role: 'user', content: text });
+
+      // Reset input box
+      userInput.value = '';
+      userInput.style.height = 'auto';
+      isRequestInProgress = true;
+      sendBtn.disabled = true;
+
+      // Show thinking state
+      showThinkingIndicator();
+
+      try {
+        const response = await fetch('/chat', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            messages: messageHistory
+          })
+        });
+
+        removeThinkingIndicator();
+
+        if (!response.ok) {
+          const errData = await response.json().catch(() => ({ detail: 'Failed to communicate with travel planner.' }));
+          const errorMessage = `⚠️ Error (${response.status}): ${errData.detail || 'Something went wrong.'}`;
+          appendMessage('assistant', errorMessage);
+          return;
+        }
+
+        const data = await response.json();
+        const replyText = data.reply || "I didn't receive a response. Please try asking again.";
+        
+        appendMessage('assistant', replyText);
+        messageHistory.push({ role: 'assistant', content: replyText });
+
+      } catch (err) {
+        removeThinkingIndicator();
+        console.error('Chat error:', err);
+        appendMessage('assistant', `⚠️ Network error: Could not reach the travel assistant server (${err.message}). Make sure the backend server is running.`);
+      } finally {
+        isRequestInProgress = false;
+        sendBtn.disabled = userInput.value.trim() === '';
+        userInput.focus();
+      }
+    }
+  </script>
+</body>
+</html>
