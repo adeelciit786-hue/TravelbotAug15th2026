@@ -832,7 +832,6 @@
     }
 
     function appendMessage(role, content) {
-      // Remove welcome hero if present
       const hero = document.getElementById('welcome-hero');
       if (hero) {
         hero.remove();
@@ -915,49 +914,61 @@
       const text = userInput.value.trim();
       if (!text || isRequestInProgress) return;
 
-      // Append user message
       appendMessage('user', text);
       messageHistory.push({ role: 'user', content: text });
 
-      // Reset input box
       userInput.value = '';
       userInput.style.height = 'auto';
       isRequestInProgress = true;
       sendBtn.disabled = true;
 
-      // Show thinking state
       showThinkingIndicator();
 
       try {
-        const response = await fetch('/chat', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify({
-            messages: messageHistory
-          })
-        });
+        // Multi-tier request strategy:
+        // 1. Try relative /chat (FastAPI backend or Netlify redirect)
+        let response = null;
+        try {
+          response = await fetch('/chat', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ messages: messageHistory })
+          });
+        } catch (fetchErr) {
+          console.warn('Relative /chat fetch failed, trying Netlify endpoint...', fetchErr);
+        }
+
+        // 2. If 404, try explicit Netlify function path
+        if (!response || response.status === 404) {
+          try {
+            response = await fetch('/.netlify/functions/chat', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ messages: messageHistory })
+            });
+          } catch (funcErr) {
+            console.warn('Netlify function path failed...', funcErr);
+          }
+        }
 
         removeThinkingIndicator();
 
-        if (!response.ok) {
+        if (response && response.ok) {
+          const data = await response.json();
+          const replyText = data.reply || "I didn't receive a response. Please try asking again.";
+          appendMessage('assistant', replyText);
+          messageHistory.push({ role: 'assistant', content: replyText });
+        } else if (response) {
           const errData = await response.json().catch(() => ({ detail: 'Failed to communicate with travel planner.' }));
-          const errorMessage = `⚠️ Error (${response.status}): ${errData.detail || 'Something went wrong.'}`;
-          appendMessage('assistant', errorMessage);
-          return;
+          appendMessage('assistant', `⚠️ Error (${response.status}): ${errData.detail || 'Service unavailable'}`);
+        } else {
+          appendMessage('assistant', `⚠️ Network error: Could not reach the backend or Netlify serverless function. Please check your deployment.`);
         }
-
-        const data = await response.json();
-        const replyText = data.reply || "I didn't receive a response. Please try asking again.";
-        
-        appendMessage('assistant', replyText);
-        messageHistory.push({ role: 'assistant', content: replyText });
 
       } catch (err) {
         removeThinkingIndicator();
         console.error('Chat error:', err);
-        appendMessage('assistant', `⚠️ Network error: Could not reach the travel assistant server (${err.message}). Make sure the backend server is running.`);
+        appendMessage('assistant', `⚠️ Error: ${err.message || 'Failed to communicate with travel planner.'}`);
       } finally {
         isRequestInProgress = false;
         sendBtn.disabled = userInput.value.trim() === '';
